@@ -17,9 +17,6 @@ impl PartialEq for VersionType {
     }
 }
 
-
-
-
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum VersionType {

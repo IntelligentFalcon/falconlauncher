@@ -1,6 +1,7 @@
+use std::fs;
 use std::path::PathBuf;
 use crate::models::downloader::Manifest;
-use crate::models::error::AppError::{FileReadFailed, Internal};
+use crate::models::error::AppError::{FileReadFailed, FileWriteFailed, Internal};
 use crate::models::error::{AppError, Void};
 use crate::models::mirror::Mirror;
 use crate::models::versions::{MinecraftVersion, VersionBase, VersionMetaData};
@@ -85,6 +86,19 @@ fn auto_detect_version_base(version_id: String, path: PathBuf) -> Result<Version
 
 // TODO: Generate version meta data on specified version.
 pub fn generate_version_meta_data(version_id: String, path: PathBuf) -> Void {
+    
+    Ok(())
+}
+// TODO: Generate version meta data on specified version.
+pub fn generate_version_meta_data_with_base(version_id: &String, base: VersionBase, path: PathBuf) -> Void {
+    let meta = VersionMetaData {
+        name: path.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or(version_id.clone()),
+        base,
+        id: version_id.clone(),
+    };
+    let meta_path = path.join("falcon-meta.json");
+    let json = serde_json::to_string(&meta)?;
+    fs::write(meta_path, json).map_err(|x| FileWriteFailed(x.to_string()))?;
     Ok(())
 }
 

@@ -61,8 +61,9 @@ pub async fn download_version(
 
     let content = fs::read_to_string(PathBuf::from(version.get_json()))
         .map_err(|x| AppError::FileReadFailed(format!(
-            "Failed to read version JSON: {}",
-            x
+            "Failed to read version JSON: {}, File path: {}",
+            x,
+            version.get_json()
         )))?;
 
     check_cancelled(cancel_token)?;
@@ -547,7 +548,7 @@ pub async fn download_forge_version(
     if !temp_dir.exists() {
         create_dir_all(&temp_dir).map_err(|e| AppError::DirCreateFailed(e.to_string()))?;
     }
-
+    println!("Detected forge version: {version}");
     let installer_path = temp_dir.join(format!("forge-{version}-installer.jar"));
     let installer_path_str = installer_path.to_string_lossy().into_owned();
     download_file(state, url, &installer_path, tracker,cancel_token).await?;
@@ -586,7 +587,7 @@ pub async fn download_forge_version(
             .stderr
             .take()
             .ok_or_else(|| AppError::Internal("Failed to capture stderr".to_string()))?;
-        spawn_thread(stderr, format!("forge_installer_{version}"));
+        generate_stderr(stderr, format!("forge_installer_{version}"));
         generate_stdout(&mut child, format!("forge_installer_{version}"))?;
 
         let _ = child.wait_with_output();
@@ -599,7 +600,7 @@ pub async fn download_forge_version(
     let installer_file =
         File::open(&installer_path).map_err(|e| AppError::FileReadFailed(e.to_string()))?;
     let mut zip =
-        ZipArchive::new(installer_file).map_err(|e| AppError::ZipParseFailed(e.to_string()))?;
+        ZipArchive::new(installer_file).map_err(|e| AppError::ZipParseFailed(format!("Failed to find installer file: {}", e.to_string())))?;
 
     let install_profile_file = zip.by_name("install_profile.json").map_err(|_| {
         AppError::ProfileNotFound("Failed to find install_profile.json".to_string())
@@ -645,15 +646,20 @@ pub async fn download_forge_version(
             .map_err(|_| AppError::FileCopyFailed("Failed to copy files".to_string()))?;
     }
 
-    let version_json: ForgeVersionJsonInfo = install_profile_json.version_info.clone().unwrap_or({
-        let versions_file = zip
-            .by_name("version.json")
-            .map_err(|e| AppError::ZipParseFailed(e.to_string()))?;
-        serde_json::from_reader(versions_file)
-            .map_err(|e| AppError::JsonParseFailed(e.to_string()))?
-    });
+    let version_json: ForgeVersionJsonInfo = match install_profile_json.version_info.clone() {
+        Some(info) => info,
+        None => {
+            let versions_file = zip
+                .by_name("version.json")
+                .map_err(|e| AppError::ZipParseFailed(format!("Failed to fetch version.json: {}", e)))?;
+
+            serde_json::from_reader(versions_file)
+                .map_err(|e| AppError::JsonParseFailed(e.to_string()))?
+        }
+    };
 
     let version_id = &version_json.id;
+    println!("Detected forge version id is: {version_id}");
     *ver = version_id.clone();
     let version_folder = get_version_directory(&version_id.to_string());
 
@@ -835,7 +841,7 @@ pub async fn download_fabric(
         .stderr
         .take()
         .ok_or_else(|| AppError::Internal("Failed to open stderr".to_string()))?;
-    spawn_thread(stderr, format!("fabric_installer_{}", version_loader.id));
+    generate_stderr(stderr, format!("fabric_installer_{}", version_loader.id));
 
     generate_stdout(
         &mut child,
@@ -961,7 +967,7 @@ pub async fn fetch_forge_mirrors(content: String) -> Vec<String> {
     }
     vec
 }
-fn spawn_thread(stderr: ChildStderr, task_name: String) {
+fn generate_stderr(stderr: ChildStderr, task_name: String) {
     std::thread::spawn(move || {
         let reader = BufReader::new(stderr);
 
