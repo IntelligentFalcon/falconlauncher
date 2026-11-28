@@ -1,6 +1,5 @@
 [![Telegram](https://img.shields.io/badge/Telegram-2CA5E0?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/intelligentfalcon)
 
-**Note: This project is not affiliated with Mojang or Microsoft. Minecraft is a trademark of Mojang Synergies AB.**
 # Falcon Launcher | فالکن لانچر
 
 فالکن لانچر یک لانچر ماینکرفت ایرانی با هدف بهبود تجربه کاربران ایرانی ماینکرفت است.
@@ -28,3 +27,5 @@
 * MrRsd01
 * Maploop
 * Gnkalk
+
+**Note: This project is not affiliated with Mojang or Microsoft. Minecraft is a trademark of Mojang Synergies AB.**
